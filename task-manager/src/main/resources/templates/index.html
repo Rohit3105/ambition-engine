@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambition Engine | Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f4f7f6; color: #2d3436; }
+        .navbar { background: #2d3436; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .card { border: none; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .stat-card { border-top: 5px solid #0984e3; }
+        .btn-primary { background: #0984e3; border: none; border-radius: 8px; padding: 10px 20px; font-weight: 600; }
+        .btn-primary:hover { background: #0873c4; }
+        .completed { text-decoration: line-through; color: #b2bec3; }
+        .badge-priority { border-radius: 20px; padding: 5px 12px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .task-row:hover { background-color: #fafafa; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="#">🚀 AMBITION ENGINE</a>
+        <div class="d-flex align-items-center">
+            <span class="text-light me-3">Welcome,
+                <strong th:text="${#authentication != null ? #authentication.name : 'Commander'}">User</strong>
+            </span>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button type="submit" class="btn btn-outline-light btn-sm px-3">Logout</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card p-3 text-center mb-3">
+                <h6 class="text-muted small text-uppercase fw-bold mb-1">Total Objectives</h6>
+                <h2 id="totalTasks" class="fw-bold mb-0">0</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 text-center mb-3 border-start border-success border-5">
+                <h6 class="text-muted small text-uppercase fw-bold mb-1 text-success">Finished</h6>
+                <h2 id="completedTasks" class="fw-bold mb-0 text-success">0</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 text-center mb-3 border-start border-warning border-5">
+                <h6 class="text-muted small text-uppercase fw-bold mb-1 text-warning">Pending</h6>
+                <h2 id="pendingTasks" class="fw-bold mb-0 text-warning">0</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card p-4">
+                <h5 class="fw-bold mb-4">New Objective</h5>
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold">Title</label>
+                    <input type="text" id="taskTitle" class="form-control form-control-lg" placeholder="What is the goal?">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label text-muted small fw-bold">Priority</label>
+                    <select id="taskPriority" class="form-select form-select-lg">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <button onclick="addTask()" class="btn btn-primary w-100 py-3 shadow-sm">Assign Mission</button>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card p-4">
+                <h5 class="fw-bold mb-4">Mission Log</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead class="bg-light">
+                        <tr>
+                            <th class="border-0 ps-3">Status</th>
+                            <th class="border-0">Task Description</th>
+                            <th class="border-0">Priority</th>
+                            <th class="border-0 text-end pe-3">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody id="taskBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    // 1. LOAD TASKS AND UPDATE STATS
+    async function loadTasks() {
+        try {
+            const response = await fetch('/api/tasks');
+            const tasks = await response.json();
+
+            // Calculate Statistics
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const pending = total - completed;
+
+            // Update Statistics on UI
+            document.getElementById('totalTasks').innerText = total;
+            document.getElementById('completedTasks').innerText = completed;
+            document.getElementById('pendingTasks').innerText = pending;
+
+            // Build Table
+            const body = document.getElementById('taskBody');
+            body.innerHTML = '';
+
+            tasks.forEach(task => {
+                const priorityBadge = task.priority === 'High' ? 'bg-danger' : (task.priority === 'Medium' ? 'bg-warning text-dark' : 'bg-info');
+
+                let row = `
+                    <tr class="task-row">
+                        <td class="ps-3">
+                            <input type="checkbox" class="form-check-input" ${task.completed ? 'checked' : ''}
+                                   onclick="toggleTask(${task.id})">
+                        </td>
+                        <td class="${task.completed ? 'completed' : ''} fw-semibold">${task.title}</td>
+                        <td><span class="badge badge-priority ${priorityBadge}">${task.priority}</span></td>
+                        <td class="text-end pe-3">
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteTask(${task.id})">Delete</button>
+                        </td>
+                    </tr>`;
+                body.innerHTML += row;
+            });
+        } catch (err) {
+            console.error("Error loading tasks:", err);
+        }
+    }
+
+    // 2. ADD NEW TASK
+    async function addTask() {
+        const titleInput = document.getElementById('taskTitle');
+        const priorityInput = document.getElementById('taskPriority');
+
+        if(!titleInput.value) return alert("Your objective needs a title!");
+
+        await fetch('/api/tasks', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                title: titleInput.value,
+                priority: priorityInput.value,
+                completed: false
+            })
+        });
+
+        titleInput.value = ''; // Clear input
+        loadTasks(); // Refresh list and stats
+    }
+
+    // 3. DELETE TASK
+    async function deleteTask(id) {
+        if(confirm("Are you sure you want to abort this mission?")) {
+            await fetch('/api/tasks/' + id, { method: 'DELETE' });
+            loadTasks();
+        }
+    }
+
+    // 4. TOGGLE COMPLETE STATUS
+    async function toggleTask(id) {
+        await fetch('/api/tasks/' + id + '/toggle', { method: 'PATCH' });
+        loadTasks();
+    }
+
+    // Start loading tasks when the page opens
+    loadTasks();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Join the Ambition Engine | 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #020617;
+            --accent: linear-gradient(135deg, #4f46e5, #9333ea);
+            --glass: rgba(15, 23, 42, 0.9);
+            --text-main: #f8fafc;
+            --neon-blue: #0ea5e9;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-image: radial-gradient(circle at center, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+        }
+
+        .signup-card {
+            background: var(--glass);
+            padding: 45px;
+            border-radius: 32px;
+            border: 1px solid rgba(255,255,255,0.05);
+            width: 380px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 { font-weight: 800; font-size: 2rem; margin-bottom: 8px; letter-spacing: -1px; }
+        p { color: #64748b; margin-bottom: 30px; font-size: 0.95rem; }
+
+        .input-group { margin-bottom: 15px; text-align: left; }
+        label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--neon-blue); font-weight: 800; margin-left: 5px; }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin-top: 5px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(0,0,0,0.3);
+            color: white;
+            box-sizing: border-box;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus { border-color: #6366f1; box-shadow: 0 0 15px rgba(99, 102, 241, 0.2); }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            border: none;
+            background: var(--accent);
+            color: white;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+
+        button:hover { transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3); }
+
+        .status-msg { margin-top: 15px; font-size: 0.85rem; min-height: 20px; }
+        .success { color: #10b981; }
+        .error { color: #fb7185; }
+
+        a { color: #818cf8; text-decoration: none; font-weight: 600; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="signup-card">
+    <h1>INITIALIZE ID</h1>
+    <p>Enter your credentials to join the elite.</p>
+
+    <div class="input-group">
+        <label>Username</label>
+        <input type="text" id="username" placeholder="Choose your callsign" required>
+    </div>
+
+    <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Create secret key" required>
+    </div>
+
+    <button onclick="performSignup()">AUTHORIZE REGISTRATION</button>
+
+    <div id="status" class="status-msg"></div>
+
+    <p style="margin-top: 25px; font-size: 0.85rem; color: #94a3b8;">
+        Already verified? <a href="/login">Return to Login</a>
+    </p>
+</div>
+
+<script>
+    async function performSignup() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const statusDiv = document.getElementById('status');
+
+        if (!username || !password) {
+            statusDiv.className = "status-msg error";
+            statusDiv.innerText = "Error: All fields required.";
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/auth/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+
+            const message = await response.text();
+
+            if (message.includes("successfully")) {
+                statusDiv.className = "status-msg success";
+                statusDiv.innerText = message + " Redirecting...";
+                // Wait 2 seconds so the user can see the success message
+                setTimeout(() => {
+                    window.location.href = "/login";
+                }, 2000);
+            } else {
+                statusDiv.className = "status-msg error";
+                statusDiv.innerText = message;
+            }
+        } catch (err) {
+            statusDiv.className = "status-msg error";
+            statusDiv.innerText = "System Error: Backend unreachable.";
+        }
+    }
+</script>
+</body>
+</html>
